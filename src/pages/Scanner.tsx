@@ -112,6 +112,7 @@ function writeScannerSession(state: ScannerSessionState) {
 
 export default function Scanner() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const chatBoxRef = useRef<HTMLDivElement>(null);
   const [initialSession] = useState(readScannerSession);
 
@@ -176,6 +177,7 @@ export default function Scanner() {
     setPhotoName(null);
     setPhotoUrl(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
   }
 
   function applyPromptHelper(helperId: string) {
@@ -254,10 +256,7 @@ export default function Scanner() {
           )}
         </div>
 
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          className="relative rounded-xl overflow-hidden bg-muted border-2 border-dashed border-border min-h-[180px] flex items-center justify-center cursor-pointer hover:border-accent/50 transition-colors"
-        >
+        <div className="relative rounded-xl overflow-hidden bg-muted border-2 border-dashed border-border min-h-[180px] flex items-center justify-center">
           {photoUrl ? (
             <>
               <img
@@ -284,20 +283,28 @@ export default function Scanner() {
           ) : (
             <div className="text-center p-8">
               <Camera className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
-              <p className="font-medium text-sm">Tocca per caricare foto</p>
+              <p className="font-medium text-sm">Scegli una foto o scattane una</p>
               <p className="text-xs text-muted-foreground mt-1">Facciata, parete, stanza</p>
             </div>
           )}
         </div>
 
+        <div className="flex flex-wrap gap-2 mt-3">
+          <Button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            Scegli dalla galleria
+          </Button>
+          <Button type="button" variant="outline" onClick={() => cameraInputRef.current?.click()} disabled={uploading}>
+            Scatta foto
+          </Button>
+        </div>
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
-          capture="environment"
           onChange={handlePhotoChange}
           className="hidden"
         />
+        <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} className="hidden" />
 
         {photoName && (
           <p className="text-[11px] text-muted-foreground mt-2">
