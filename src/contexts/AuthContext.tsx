@@ -21,10 +21,13 @@ const AuthContext = createContext<AuthContextValue>({
 });
 
 async function verifyPaintProAccess(token: string) {
+  // AbortSignal.timeout is missing on Safari/iOS < 16: build the timeout by hand.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   const response = await fetch("/api/paintpro-ai", {
     headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(12000),
-  });
+    signal: controller.signal,
+  }).finally(() => clearTimeout(timer));
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.ok) {
     throw new Error(data.error || "Accesso a PaintPro non disponibile. Riprova tra poco.");

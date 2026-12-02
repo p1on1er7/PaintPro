@@ -107,6 +107,7 @@ export default function Preventivi() {
   async function save() {
     if (!head.cliente.trim()) { toast.error("Inserisci il nome cliente"); return; }
     if (voci.length === 0) { toast.error("Aggiungi almeno una voce"); return; }
+    if (voci.some((v) => !Number.isFinite(v.prezzo) || v.prezzo < 0)) { toast.error("I prezzi non possono essere negativi"); return; }
 
     const payload = {
       cliente: head.cliente.trim(),

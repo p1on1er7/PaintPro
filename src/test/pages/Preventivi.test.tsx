@@ -101,7 +101,7 @@ describe("Preventivi (modalita' locale)", () => {
 
   // BUG: src/pages/Preventivi.tsx:100 accetta prezzi negativi nelle voci extra (min="0" e' solo un suggerimento del browser):
   // il totale del preventivo puo' diventare negativo.
-  it.fails("BUG: una voce extra con prezzo negativo non riduce il totale sotto zero", async () => {
+  it("Corretto: una voce extra con prezzo negativo non riduce il totale sotto zero", async () => {
     await openPage();
     const dialog = await openNew();
     fill(dialog, "Cliente Negativo");

@@ -92,10 +92,17 @@ export default function Logistica() {
       return;
     }
 
+    // Empty quantity defaults to 1; 0 is valid (material finished).
+    const quantity = String(form.quantity).trim() === "" ? 1 : Number(form.quantity);
+    if (!Number.isFinite(quantity) || quantity < 0) {
+      toast.error("Inserisci una quantità valida (0 o più)");
+      return;
+    }
+
     const payload = {
       category: activeCat,
       name: form.name.trim(),
-      quantity: Number(form.quantity) || 1,
+      quantity,
       unit: form.unit || null,
       price: form.price ? Number(form.price) : null,
       notes: form.notes || null,

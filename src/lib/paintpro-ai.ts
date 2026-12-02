@@ -52,7 +52,8 @@ function normalizeText(value: string) {
 
 function isImageRequest(text: string) {
   const normalized = normalizeText(text);
-  return /(genera|simula|mostra|anteprima|render|vedere|preview|fammi vedere|immagine|foto|colora|visualizza|trasforma)/.test(
+  // "mostra" only as a whole word: "mostrami i preventivi" is a data question, not an image request.
+  return /(genera|simula|\bmostra\b|anteprima|render|vedere|preview|fammi vedere|immagine|foto|colora|visualizza|trasforma)/.test(
     normalized,
   );
 }
@@ -422,7 +423,7 @@ export async function compressImageForAi(file: File, maxSide = 1152, quality = 0
   if (blob?.type === "image/jpeg" && blob.size > 0) return fileToDataUrl(blob);
 
   const dataUrl = canvas.toDataURL("image/jpeg", quality);
-  if (!dataUrl.startsWith("data:image/jpeg,")) {
+  if (!/^data:image\/jpeg[;,]/.test(dataUrl)) {
     throw new Error("Il telefono non riesce a convertire la foto in JPEG.");
   }
   return dataUrl;

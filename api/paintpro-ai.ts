@@ -45,7 +45,7 @@ Rispondi sempre in italiano, in modo conciso, pratico e professionale.
 Privilegia consigli operativi, materiali, colori, cicli applicativi, stime rapide e sequenze di lavoro.
 Se l'utente chiede un'anteprima immagine, non spiegare troppo: genera o modifica l'immagine e conferma brevemente.`;
 
-const IMAGE_PATTERN = /(genera|simula|mostra|anteprima|render|fammi vedere|preview)/i;
+const IMAGE_PATTERN = /(genera|simula|\bmostra\b|anteprima|render|fammi vedere|preview)/i;
 const WEB_SEARCH_PATTERN =
   /(internet|online|cerca|aggiornat|scheda tecnica|normativa|metodo|metodologia|ciclo applicativo|supporto|fondo|primer|fissativo|muffa|umidita|facciata|esterno|resina|microcemento|spatolato|velatura|cebos|sikkens|boero|kerakoll|mapei|oikos|san marco|caparol)/i;
 
@@ -181,10 +181,10 @@ function buildEmptyTextError(data: OpenAiResponseData) {
 
 async function dataUrlToFile(dataUrl: string, fileName: string) {
   const match = dataUrl.match(/^data:(.*?);base64,(.*)$/);
-  if (!match) {
-    const response = await fetch(dataUrl);
-    const blob = await response.blob();
-    return new File([blob], fileName, { type: blob.type || "image/jpeg" });
+  // Only inline base64 images are accepted: fetching a client-supplied URL would let the
+  // server read arbitrary addresses (SSRF).
+  if (!match || !/^image\//.test(match[1])) {
+    throw new Error("Foto non valida: invia l'immagine come data URL base64.");
   }
 
   const [, mimeType, base64] = match;
@@ -419,8 +419,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return sendJson(res, { error: "OPENAI_API_KEY non configurata" }, 500);
   }
 
+  let parsedBody: unknown;
   try {
-    const body = (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body ?? {}) as {
+    parsedBody = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body ?? {};
+  } catch {
+    return sendJson(res, { error: "Richiesta non valida: JSON malformato." }, 400);
+  }
+
+  try {
+    const body = parsedBody as {
       messages?: Array<{ role: string; content: string }>;
       sourceImage?: string | null;
       appContext?: string;

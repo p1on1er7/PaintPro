@@ -87,7 +87,7 @@ describe("Calendario (modalita' locale)", () => {
 
   // BUG: src/pages/Calendario.tsx:111-112 non controlla che la fine sia dopo l'inizio:
   // un'attivita' 14:00-10:00 viene salvata con durata negativa.
-  it.fails("BUG: rifiuta un'attivita' che finisce prima di iniziare", async () => {
+  it("Corretto: rifiuta un'attivita' che finisce prima di iniziare", async () => {
     await openPage();
     await createEvent("Orario invertito", { start: "14:00", end: "10:00" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), { timeout: 300 }).catch(() => {});

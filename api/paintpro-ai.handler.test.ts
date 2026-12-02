@@ -170,7 +170,7 @@ describe("validazione della richiesta", () => {
   });
 
   // BUG: api/paintpro-ai.ts, JSON.parse del corpo dentro il try generale: un JSON malformato produce 500 invece di 400.
-  it.fails("BUG: un corpo JSON malformato e' un errore del client (400), non del server (500)", async () => {
+  it("Corretto: un corpo JSON malformato e' un errore del client (400), non del server (500)", async () => {
     const res = await post("{non json");
     expect(res.statusCode).toBe(400);
   });
@@ -330,7 +330,7 @@ describe("immagini OpenAI (fetch simulato)", () => {
 
   // BUG (sicurezza, gravita' media): api/paintpro-ai.ts, dataUrlToFile esegue fetch(sourceImage) su qualunque URL
   // ricevuto dal client. Un account autorizzato puo' far leggere al server indirizzi interni (SSRF).
-  it.fails("BUG: non scarica URL arbitrari passati come sourceImage", async () => {
+  it("Corretto: non scarica URL arbitrari passati come sourceImage", async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { data: [{ b64_json: "QQ==" }] }));
     fetchMock.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(["x"], { type: "image/png" }) });
     await post({ messages: [{ role: "user", content: "simula colore" }], sourceImage: "http://169.254.169.254/latest/meta-data" });

@@ -85,7 +85,7 @@ describe("Logistica (modalita' locale)", () => {
   });
 
   // BUG: src/pages/Logistica.tsx:98 usa `Number(form.quantity) || 1`: una quantita' 0 (es. materiale finito) diventa 1.
-  it.fails("BUG: una quantita' 0 viene salvata come 0", async () => {
+  it("Corretto: una quantita' 0 viene salvata come 0", async () => {
     await openPage();
     fireEvent.click(screen.getAllByRole("button", { name: /Aggiungi/ })[1]);
     const dialog = await screen.findByRole("dialog");

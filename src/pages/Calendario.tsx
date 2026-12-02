@@ -108,8 +108,12 @@ export default function Calendario() {
 
   async function save() {
     if (!form.titolo.trim()) { toast.error("Inserisci un titolo"); return; }
-    const data_inizio = new Date(`${form.data}T${form.ora_inizio}:00`).toISOString();
-    const data_fine = form.ora_fine ? new Date(`${form.data}T${form.ora_fine}:00`).toISOString() : null;
+    const start = new Date(`${form.data}T${form.ora_inizio}:00`);
+    if (!form.data || !form.ora_inizio || Number.isNaN(start.getTime())) { toast.error("Inserisci data e ora di inizio"); return; }
+    const end = form.ora_fine ? new Date(`${form.data}T${form.ora_fine}:00`) : null;
+    if (end && (Number.isNaN(end.getTime()) || end <= start)) { toast.error("L'ora di fine deve essere dopo l'inizio"); return; }
+    const data_inizio = start.toISOString();
+    const data_fine = end ? end.toISOString() : null;
 
     const payload = {
       titolo: form.titolo.trim(),

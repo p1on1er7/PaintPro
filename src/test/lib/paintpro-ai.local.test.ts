@@ -84,7 +84,7 @@ describe("sendPaintProChat senza backend (modalita' locale)", () => {
 
   // BUG: src/lib/paintpro-ai.ts:55 - la regola delle immagini contiene "mostra", che corrisponde anche a "mostrami".
   // "mostrami i preventivi" viene trattata come richiesta di immagine invece che come domanda sui dati.
-  it.fails("BUG: 'mostrami i preventivi' legge i dati invece di chiedere un'immagine", async () => {
+  it("Corretto: 'mostrami i preventivi' legge i dati invece di chiedere un'immagine", async () => {
     const res = await sendPaintProChat(user("mostrami i preventivi"), null);
     expect(res.content).toContain("Non hai ancora preventivi salvati.");
   });
@@ -173,7 +173,7 @@ describe("compressImageForAi", () => {
 
   // BUG: src/lib/paintpro-ai.ts:425 confronta con "data:image/jpeg," ma toDataURL restituisce "data:image/jpeg;base64,...".
   // Quando toBlob non restituisce un JPEG (alcuni browser mobili), un JPEG valido viene rifiutato.
-  it.fails("BUG: accetta il JPEG di toDataURL quando toBlob non e' disponibile", async () => {
+  it("Corretto: accetta il JPEG di toDataURL quando toBlob non e' disponibile", async () => {
     vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 100, height: 100, close: vi.fn() }));
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((cb) => cb(null));
     vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,/9j/AAAA");
