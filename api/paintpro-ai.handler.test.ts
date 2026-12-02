@@ -280,7 +280,7 @@ describe("immagini OpenAI (fetch simulato)", () => {
     expect(res.body).toMatchObject({ content: "Ecco l'anteprima.", image: { url: "data:image/png;base64,QUJD", prompt: "genera una facciata gialla" } });
     const [url, init] = openAiCalls()[0];
     expect(url).toBe("https://api.openai.com/v1/images/generations");
-    expect(JSON.parse(init.body)).toMatchObject({ model: "gpt-image-1-mini", size: "1024x1024", quality: "low", output_format: "png" });
+    expect(JSON.parse(init.body)).toMatchObject({ model: "gpt-image-2.6-flare", size: "1024x1024", quality: "low", output_format: "png" });
   });
 
   it("modifica la foto inviata con images/edits", async () => {
@@ -293,30 +293,30 @@ describe("immagini OpenAI (fetch simulato)", () => {
     expect((init.body as FormData).get("image")).toBeInstanceOf(File);
   });
 
-  it("con modello mini e qualita' bassa prova i modelli di riserva", async () => {
+  it("se il primo modello fallisce prova quello di riserva", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(500, { error: { message: "errore mini" } }))
       .mockResolvedValueOnce(jsonResponse(200, { data: [{ b64_json: "Wg==" }] }));
     const res = await post({ messages: [{ role: "user", content: "genera" }] });
     expect(res.statusCode).toBe(200);
-    expect(openAiCalls().map(([, init]) => JSON.parse(init.body).model)).toEqual(["gpt-image-1-mini", "gpt-image-1"]);
+    expect(openAiCalls().map(([, init]) => JSON.parse(init.body).model)).toEqual(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]);
   });
 
   it("senza immagine nella risposta prova il modello successivo, poi 500", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: [{}] })).mockResolvedValueOnce(jsonResponse(200, { data: [] }));
     const res = await post({ messages: [{ role: "user", content: "genera" }] });
     expect(res.statusCode).toBe(500);
-    expect(String(res.body?.error)).toContain("gpt-image-1: nessuna immagine generata");
+    expect(String(res.body?.error)).toContain("gpt-image-2.6-sunburst: nessuna immagine generata");
   });
 
-  it("modello configurato non mini: un solo tentativo e 500 con suggerimento", async () => {
+  it("modello configurato spento: usa i modelli attuali e riporta tutti gli errori", async () => {
     vi.stubEnv("OPENAI_IMAGE_MODEL", "gpt-image-1");
     vi.stubEnv("OPENAI_IMAGE_QUALITY", "High");
     fetchMock.mockResolvedValueOnce(jsonResponse(504, { error: { message: "timeout" } }));
     const res = await post({ messages: [{ role: "user", content: "anteprima" }] });
     expect(res.statusCode).toBe(500);
-    expect(String(res.body?.error)).toContain("gpt-image-1: timeout");
-    expect(openAiCalls()).toHaveLength(1);
+    expect(String(res.body?.error)).toContain("gpt-image-2.6-flare: timeout");
+    expect(openAiCalls()).toHaveLength(2);
     expect(JSON.parse(openAiCalls()[0][1].body).quality).toBe("high");
   });
 
@@ -325,7 +325,7 @@ describe("immagini OpenAI (fetch simulato)", () => {
     fetchMock.mockRejectedValueOnce(new Error("rete giu"));
     const res = await post({ messages: [{ role: "user", content: "render" }], sourceImage: "data:image/png;base64,AA" });
     expect(res.statusCode).toBe(500);
-    expect(String(res.body?.error)).toContain("gpt-image-1-mini: rete giu");
+    expect(String(res.body?.error)).toContain("gpt-image-2.6-flare: rete giu");
   });
 
   // BUG (sicurezza, gravita' media): api/paintpro-ai.ts, dataUrlToFile esegue fetch(sourceImage) su qualunque URL

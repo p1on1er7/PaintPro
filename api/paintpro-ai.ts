@@ -102,8 +102,14 @@ function uniqueValues(values: string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
-function shouldFallbackImageModel(configuredModel: string, quality: string) {
-  return configuredModel.includes("mini") && quality === "low";
+// OpenAI shut down gpt-image-1 (23/10/2026) and gpt-image-1-mini, gpt-image-1.5,
+// chatgpt-image-latest (01/12/2026). A configured retired model is skipped.
+export const CURRENT_IMAGE_MODELS = ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"];
+const RETIRED_IMAGE_MODEL = /^(gpt-image-1(\.5|-mini)?|chatgpt-image-latest)$/i;
+
+export function imageModelsToTry(configuredModel: string) {
+  const configured = configuredModel.trim();
+  return uniqueValues([...(configured && !RETIRED_IMAGE_MODEL.test(configured) ? [configured] : []), ...CURRENT_IMAGE_MODELS]);
 }
 
 function looksLikeImageRequest(text: string) {
@@ -299,12 +305,9 @@ async function callOpenAiText(messages: Array<{ role: string; content: string }>
 
 async function callOpenAiImage(prompt: string, sourceImage: string | null) {
   const apiKey = getEnv("OPENAI_API_KEY");
-  const configuredModel = getEnv("OPENAI_IMAGE_MODEL", "gpt-image-1-mini");
   const size = getEnv("OPENAI_IMAGE_SIZE", "1024x1024");
   const quality = getEnv("OPENAI_IMAGE_QUALITY", "low").trim().toLowerCase();
-  const models = shouldFallbackImageModel(configuredModel, quality)
-    ? uniqueValues([configuredModel, "gpt-image-1-mini", "gpt-image-1"])
-    : [configuredModel];
+  const models = imageModelsToTry(getEnv("OPENAI_IMAGE_MODEL", CURRENT_IMAGE_MODELS[0]));
   const format = getEnv("OPENAI_IMAGE_FORMAT", "png");
   const finalPrompt = [
     "Crea un'anteprima fotorealistica per un lavoro da decoratore/imbianchino.",
@@ -316,9 +319,12 @@ async function callOpenAiImage(prompt: string, sourceImage: string | null) {
     prompt,
   ].join("\n");
 
+  const errors: string[] = [];
   let lastError = "";
 
   for (const model of models) {
+    if (lastError) errors.push(lastError);
+    lastError = "";
     try {
       if (!sourceImage) {
         const response = await fetch("https://api.openai.com/v1/images/generations", {
@@ -391,10 +397,11 @@ async function callOpenAiImage(prompt: string, sourceImage: string | null) {
     }
   }
 
+  if (lastError) errors.push(lastError);
   return {
     error:
-      `${lastError || "Nessun modello immagine disponibile."} ` +
-      "Se usi gpt-image-1 con qualita' medium/high e ricevi 504, la generazione sta superando il tempo massimo della funzione Vercel: prova gpt-image-1-mini medium oppure gpt-image-1 low.",
+      `${errors.join(" | ") || "Nessun modello immagine disponibile."} ` +
+      "Se ricevi 504, la generazione supera il tempo massimo della funzione Vercel: usa qualita' low.",
     status: 500,
   };
 }

@@ -30,6 +30,7 @@ type ScannerSessionState = {
 };
 
 const SCANNER_SESSION_KEY = "paintpro.scanner-session.v1";
+const CAMERA_PENDING_KEY = "paintpro.camera-pending";
 const MAX_SESSION_MESSAGES = 20;
 
 const INITIAL_MESSAGES: Msg[] = [
@@ -135,6 +136,17 @@ export default function Scanner() {
     cleanupPaintProAiCache();
     cleanupGeneratedImagesCache();
     loadHistory();
+    // Some Android phones close the browser tab while the camera app is open: the app
+    // reloads and the shot never arrives. Tell the user instead of failing silently.
+    try {
+      const pending = Number(window.sessionStorage.getItem(CAMERA_PENDING_KEY));
+      window.sessionStorage.removeItem(CAMERA_PENDING_KEY);
+      if (pending && Date.now() - pending < 10 * 60 * 1000) {
+        toast.warning("Il telefono ha ricaricato l'app durante lo scatto e la foto non e' arrivata. Scatta con la fotocamera del telefono e poi usa «Scegli dalla galleria».", { duration: 12000 });
+      }
+    } catch {
+      // sessionStorage not available: nothing to report
+    }
   }, []);
 
   useEffect(() => {
@@ -150,8 +162,14 @@ export default function Scanner() {
   }
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    try { window.sessionStorage.removeItem(CAMERA_PENDING_KEY); } catch { /* ignore */ }
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size === 0) {
+      toast.error("Il telefono non ha passato la foto all'app. Riprova o usa «Scegli dalla galleria».");
+      e.target.value = "";
+      return;
+    }
 
     setUploading(true);
     try {
@@ -293,7 +311,7 @@ export default function Scanner() {
           <Button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
             Scegli dalla galleria
           </Button>
-          <Button type="button" variant="outline" onClick={() => cameraInputRef.current?.click()} disabled={uploading}>
+          <Button type="button" variant="outline" onClick={() => { try { window.sessionStorage.setItem(CAMERA_PENDING_KEY, String(Date.now())); } catch { /* ignore */ } cameraInputRef.current?.click(); }} disabled={uploading}>
             Scatta foto
           </Button>
         </div>
