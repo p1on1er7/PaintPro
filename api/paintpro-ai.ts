@@ -140,7 +140,7 @@ function extractTextContent(input: unknown) {
   return "";
 }
 
-function extractResponseText(data: OpenAiResponseData) {
+export function extractResponseText(data: OpenAiResponseData) {
   const directText = extractTextContent(data?.output_text);
   if (directText) return directText;
 
@@ -148,7 +148,9 @@ function extractResponseText(data: OpenAiResponseData) {
   const parts: string[] = [];
 
   for (const item of output) {
-    const itemText = extractTextContent(item?.text ?? item?.output_text ?? item?.content);
+    // A message item carries its text in the content array, read once by the loop below;
+    // reading it here as well duplicated every cloud answer.
+    const itemText = extractTextContent(item?.text ?? item?.output_text ?? (typeof item?.content === "string" ? item.content : undefined));
     if (itemText) parts.push(itemText);
 
     const content = Array.isArray(item?.content) ? item.content : [];

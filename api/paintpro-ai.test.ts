@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import handler from "./paintpro-ai";
+import handler, { extractResponseText } from "./paintpro-ai";
 
 type TestResponse = {
   statusCode: number;
@@ -62,5 +62,22 @@ describe("PaintPro AI access", () => {
     const response = await invoke("Bearer other-session");
 
     expect(response.statusCode).toBe(403);
+  });
+});
+
+describe("OpenAI response text", () => {
+  it("reads a Responses API message once, without duplicating it", () => {
+    const text = extractResponseText({
+      output: [
+        { type: "reasoning", content: [] },
+        { type: "message", content: [{ type: "output_text", text: "Primo punto." }, { type: "output_text", text: "Secondo punto." }] },
+      ],
+    } as never);
+
+    expect(text).toBe("Primo punto.\nSecondo punto.");
+  });
+
+  it("prefers the aggregated output_text when present", () => {
+    expect(extractResponseText({ output_text: "Risposta unica", output: [{ content: [{ text: "Risposta unica" }] }] } as never)).toBe("Risposta unica");
   });
 });
